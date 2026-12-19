@@ -234,7 +234,7 @@ docker compose -f compose.quickstart.yml up -d --wait
 > [!IMPORTANT]
 > **언어 모델 없이 무엇이 작동하나요?** 스타터(에이전트나 설치 스크립트가 설정)는 파일을 저장하고 버전을 관리하며, 소형 로컬 임베딩 모델로 의미 기반 검색을 하고, 컨텍스트 팩을 만듭니다. 메모리 추출과 출처가 달린 답변을 켜려면 공급자 키를 export하거나 Ollama를 실행한 다음 `./scripts/setup-models.sh`를 실행하세요(아래 **메모리와 답변용 모델 설정하기**).
 >
-> **로컬 평가에서 프로덕션으로.** 빠른 시작 스택은 로컬 평가용 구성입니다. `127.0.0.1`에서 수신하고 미리 설정된 데이터베이스 비밀번호를 사용합니다. 실제 데이터와 프로덕션에는 `./scripts/self-host.sh up`을 실행하세요. 시크릿을 생성하고 자동 TLS, 벡터 인덱스, 오브젝트 스토어를 추가합니다([배포](#배포) 참고). `env` 줄로 불러오는 `MIRABASE_API_KEY`는 루트 키입니다. 에이전트에게 절대 넘기지 말고, 그 셸에서 코딩 에이전트를 시작하지 마세요.
+> **로컬 평가에서 프로덕션으로.** 빠른 시작 스택은 로컬 평가용 구성입니다. `127.0.0.1`에서 수신하고 미리 설정된 데이터베이스 비밀번호를 사용합니다. 실제 데이터와 프로덕션에는 `./scripts/self-host.sh up`을 실행하세요. 시크릿을 생성하고 벡터 인덱스, 오브젝트 스토어, 도메인용 자동 TLS를 추가합니다([배포](#배포) 참고). `env` 줄로 불러오는 `MIRABASE_API_KEY`는 루트 키입니다. 에이전트에게 절대 넘기지 말고, 그 셸에서 코딩 에이전트를 시작하지 마세요.
 
 ### 하나의 컨테이너에서 실행하기
 
@@ -246,7 +246,7 @@ docker logs -f mirabase                                               # "Mirabas
 docker exec mirabase node /app/dist/starter/main.js demo
 ```
 
-올인원 이미지는 Docker Hub에 게시됩니다. 이 명령은 `0.11.6`을 실행하며, 엔진의 모든 릴리스는 [릴리스 페이지](https://github.com/mirabase/mirabase/releases/latest)에 있습니다.
+올인원 이미지는 Docker Hub에 게시됩니다. 이 명령은 `0.11.6`을 실행하며, 엔진의 모든 릴리스는 [릴리스 페이지](https://github.com/mirabase/mirabase/releases)에 있습니다.
 
 첫 시작 때 임베딩 모델(610 MiB)이 볼륨에 내려받아집니다. 데모는 `/demo/launch.md`를 쓰고 수정하며, 4단계에서 수정된 버전과 "We ship the Quokka release on Monday."를 보여 줍니다. 언어 모델을 연결하면 메모리와 답변 단계도 실행됩니다.
 
@@ -657,7 +657,7 @@ Mirabase는 원본 파일을 기준으로 삼고 그로부터 버전, 검색 구
 - **모든 클라이언트에 같은 데이터.** Claude Code, Codex, Cursor 및 기타 MCP 클라이언트는 `/mcp`에서 같은 Space에 연결하며, SDK와 REST API도 같은 데이터에 접근합니다.
 - **덮어쓰기 전에 확인하기.** 파일을 읽어 `etag`를 받고(MCP에서는 `mira.files.read`), 쓸 때 `If-Match`(MCP에서는 `if_match`)로 보냅니다. 그 사이에 다른 버전이 기록되었다면 쓰기는 `412 precondition_failed`로 실패하고 아무것도 덮어쓰지 않습니다.
   Space 소유자는 `require_if_match_for_agents`를 켤 수 있습니다. 켜면 `If-Match` 없이 기존 파일을 덮어쓰는 에이전트는 `428 precondition_required`를 받고, 다시 읽은 뒤 재시도하라는 안내를 받습니다.
-- **누가 무엇을 바꿨는지 확인하기.** 새 버전에는 작성자가 기록됩니다. 버전이 들어온 연결(MCP 연결, 위임 또는 키)과 그 시점의 연결 키 이름(예: "Claude", "Cursor")입니다. 이름은 언제나 키의 이름이며, 클라이언트가 스스로 밝힌 내용은 쓰지 않습니다. 사람이 세션이나 위임으로 쓴 경우에는 그 연결이 기록됩니다. 승인된 제안에는 제안한 연결의 이름이 남습니다. Space를 읽을 수 있는 사람은 누구나 버전 목록과 파일 쓰기 영수증(`written_by`), 그리고 `/mcp/lean`의 `mira_history`와 `mira_save`에서 이름을 볼 수 있으며, 키와 클라이언트의 세부 정보는 테넌트 관리자에게만 표시됩니다.
+- **누가 무엇을 바꿨는지 확인하기.** 새 버전에는 작성자가 기록됩니다. 버전이 들어온 연결(MCP 연결, 위임 또는 키)과 그 시점의 연결 키 이름(예: "Claude", "Cursor")입니다. 이름은 언제나 키의 이름이며, 클라이언트가 스스로 밝힌 내용은 쓰지 않습니다. 사람이 세션이나 위임으로 쓴 경우에는 변경 피드와 활동에 주체의 표시 이름이 나타납니다. 승인된 제안에는 제안한 연결의 이름이 남습니다. Space를 읽을 수 있는 사람은 누구나 버전 목록과 파일 쓰기 영수증(`written_by`), 그리고 `/mcp/lean`의 `mira_history`와 `mira_save`에서 이름을 볼 수 있으며, 키와 클라이언트의 세부 정보는 테넌트 관리자에게만 표시됩니다.
   파일 쓰기(`PUT` 또는 `PATCH files`, 또는 `mira_save`)에는 한 줄짜리 `message`와 기반으로 삼은 버전(강제하는 `If-Match`, 또는 기록하는 `base_version_id`)을 함께 보낼 수 있습니다. 기반 버전이 최신 버전이 아니었던 쓰기에는 `stale_base` 표시가 붙습니다. 이런 쓰기는 1 MiB 이하 텍스트 파일에 대해 추가하고 삭제한 줄 수도 기록합니다([자세히](docs/api.md#several-agents-in-one-space)).
   변경 피드는 변경 사항을 나열하고, 활동(MCP에서는 `mira.activity`)은 최근 변경을 연결이 아니라 주체(principal)별로 묶어 보여 줍니다. 같은 사람으로 연결된 에이전트는 그 사람으로 표시됩니다. 두 기능 모두 `actor_id`, `exclude_actor`, `session_id` 필터를 지원하고 주체의 표시 이름을 보여 줍니다(변경 피드에서는 `actor_display_name`). `session_id`를 지정하지 않으면 활동은 412 또는 428로 거부된 쓰기도 집계합니다.
 - **세션에 컨텍스트 가져오기.** Claude Code 플러그인을 사용하면 세션이 Mirabase가 기억하는 내용과 최근 3일 동안의 변경을 불러온 상태로 시작하고, 대화는 Space에 저장됩니다.
@@ -696,7 +696,7 @@ Mirabase는 원본 파일을 기준으로 삼고 그로부터 버전, 검색 구
 - **diff, 브랜치, 롤백을 지원하는 버전 관리 파일.** 변경할 때마다 목록을 보고, 비교하고, 되돌릴 수 있는 불변 버전이 생기며, 브랜치, 스냅샷, 휴지통도 있습니다. Mirabase는 텍스트, Markdown, PDF, Office 문서, 웹 페이지를 파싱하고, OCR과 전사를 설정하면 이미지와 오디오도 파싱합니다.
 - **출처에 연결되어 검토, 수정, 복원할 수 있는 메모리.** 파일과 대화에서 추출한 메모리는 근거가 된 버전과 문장을 인용하고 파일이 바뀌면 그에 맞춰 바뀝니다. 직접 쓰는 메모리에는 출처를 붙일 수 있습니다. 에이전트가 MCP 도구로 쓴 파일, 텍스트, 웹 페이지에서 추출된 메모리는 검색 대상 밖의 후보로 시작하며, `memory:confirm` 권한이 있는 사람이 검색 대상으로 확정하거나 거부합니다. 사실이 바뀌면("베를린에 산다" 다음에 "리스본으로 이사했다") 이전 메모리는 `replaced_by`와 함께 기록에 남고, 읽기에서는 현재 값이 먼저 반환됩니다. 메모리는 수정하거나, 잊게 하거나(기본적으로 30일 안에 복원 가능), 영구히 지울 수 있습니다.
 - **에이전트가 받는 컨텍스트를 정확히 확인.** 콘솔(Mirabase Cloud 또는 내 컴퓨터의 `mirabase web`)에서 사람은 파일과 버전, 출처가 있는 메모리, 질문에 대해 에이전트가 받는 내용을 살펴봅니다. 에이전트는 토큰 예산 안의 컨텍스트 팩을 받으며, 각 항목은 파일 버전을 인용하고 호출자의 접근 권한으로 다시 확인됩니다. File Card는 에이전트가 파일을 읽기 전에 파일에 무엇이 있는지 알려 줍니다. `POST /v2/retrieval/answer`는 파일 버전을 인용하고, 저장된 내용이 답변을 뒷받침하지 않으면 `status: "abstained"`를 반환합니다.
-- **전체 볼륨 백업과 파일 내보내기를 갖춘 셀프 호스팅.** 엔진은 Apache-2.0이며 사용 텔레메트리를 보내지 않습니다. 같은 이미지로 컴퓨터 한 대나 자체 클러스터에서 실행하세요. 스타터와 단일 머신 스택에서는 `./scripts/self-host.sh backup`과 `restore`가 모든 데이터 볼륨을 복사하므로(스타터에서는 `--starter` 추가), 메모리와 버전 기록도 포함됩니다. 다른 배포로 옮길 때는 Space 내보내기가 각 파일의 최신 버전(최대 10,000개 파일)을 tar로 묶고, 대상 쪽이 자체 모델로 메모리를 다시 구축합니다([옮겨지는 내용](docs/editions.md#moving-data-between-deployments)).
+- **전체 볼륨 백업과 파일 내보내기를 갖춘 셀프 호스팅.** 엔진은 Apache-2.0이며 사용 텔레메트리를 보내지 않습니다. 같은 이미지로 컴퓨터 한 대나 자체 클러스터에서 실행하세요. 스타터와 단일 머신 스택에서는 `./scripts/self-host.sh backup`과 `restore`가 모든 데이터 볼륨을 복사하므로(스타터에서는 `--starter` 추가), 메모리와 버전 기록도 포함됩니다. 다른 배포로 옮길 때는 Space 내보내기가 각 파일의 최신 버전을 tar로 묶고, 대상 쪽이 자체 모델로 메모리를 다시 구축합니다([옮겨지는 내용](docs/editions.md#moving-data-between-deployments)).
 - **모델, 검색, 파일 처리를 위한 열린 모듈식 확장.** 모델, 임베딩, 리랭커, OCR, 전사는 타입이 지정된 포트 뒤에 있습니다. OpenAI 호환 엔드포인트나 Ollama를 쓰거나 플러그인을 추가하세요. 밀집 검색은 벡터 인덱스에서 실행되며, 작은 배포에서는 메인 데이터베이스 안에서 실행됩니다. 파일은 오브젝트 스토어나 로컬 디스크에 저장되고, SDK, CLI, 프레임워크 연동은 이 저장소에 있습니다. [Mirabase 확장하기](docs/architecture.md#extending-mirabase)를 참고하세요.
 
 </details>
@@ -802,7 +802,7 @@ mirabase web --open
 ```
 
 1. `./scripts/self-host.sh up`은 시크릿을 생성하고 스택을 시작한 뒤 루트 키를 저장합니다. 처음 시작할 때 엔진 이미지와 610 MiB 임베딩 모델을 내려받습니다. 자동 HTTPS 도메인을 쓰려면 이 첫 `up` 전에 `.env`에 `MIRABASE_DOMAIN`을 넣으세요(아래 운영 환경 참고).
-2. `./scripts/self-host.sh models`는 메모리와 답변을 위한 모델을 설정합니다. 먼저 제공업체 키(`OPENAI_API_KEY`, `ANTHROPIC_API_KEY` 등)를 export하거나 Ollama를 시작하세요. 변경하기 전에 먼저 묻습니다. 의미 검색은 모델 없이도 동작합니다.
+2. `./scripts/self-host.sh models`는 메모리와 답변을 위한 모델을 설정합니다. 먼저 제공업체 키(`OPENAI_API_KEY`, `ANTHROPIC_API_KEY` 등)를 export하거나 Ollama를 시작하세요. 변경하기 전에 먼저 묻습니다. 의미 검색은 이 모델 없이도 동작합니다.
 3. `eval "$(./scripts/self-host.sh client-env)"`는 API 주소와 루트 키를 이 셸에 불러와 CLI와 SDK에서 쓸 수 있게 합니다. 루트 키는 모든 작업을 할 수 있으므로 이 셸은 Mirabase 관리에만 쓰고, 에이전트마다 별도의 키를 주세요(아래 운영 환경 참고).
 4. `mirabase web --open`은 실행한 머신의 `http://127.0.0.1:4011`에서 콘솔을 띄우고 브라우저에서 엽니다. 파일과 버전, 메모리와 출처, 질문에 대해 에이전트가 받는 내용, 연결된 에이전트와 그 Space, 키, 멤버, 처리 대기열을 볼 수 있습니다. 먼저 CLI를 설치하세요: `brew tap mirabase/tap && brew trust --tap mirabase/tap && brew install mirabase/tap/mirabase` 또는 `npm install -g @mirabase/cli`. 엔진이 서버에 있다면 서버의 API 주소와 키로 내 컴퓨터에서 실행하세요.
 
@@ -836,7 +836,7 @@ mirabase web --open
 
 | 플랫폼 | 스타터 및 Compose | 비고 |
 |---|---|---|
-| macOS(Apple silicon 및 Intel) | 지원 | Docker Desktop, OrbStack 또는 Colima. CLI는 Homebrew나 npm으로 설치하며 두 아키텍처용으로 빌드됩니다. 메인테이너가 Apple silicon에서 스타터와 Compose를 실행합니다 |
+| macOS(Apple silicon 및 Intel) | 지원 | Docker Desktop, OrbStack 또는 Colima. CLI는 Homebrew나 npm으로 설치하며 두 아키텍처용으로 빌드됩니다. 스타터와 Compose는 Apple silicon에서 테스트되었습니다 |
 | Linux x86-64 및 arm64 | 지원 | 서명된 멀티 아키텍처 엔진 이미지(amd64 및 arm64), SBOM 포함. CI가 변경마다 x86-64에서, 릴리스마다 x86-64와 arm64 모두에서 빠른 시작을 실행합니다 |
 | Windows 11 | WSL 2 사용 | Docker Desktop 연동 WSL 2로 지원(스타터는 PowerShell에서도 실행 가능: [docs/configuration.md](docs/configuration.md#windows-without-wsl)) |
 | Kubernetes 1.28 이상 | Helm 차트 | 공식 Helm 차트. 릴리스마다 OCI 아티팩트로 게시합니다. 차트가 바뀔 때마다 CI가 Kubernetes 클러스터에 설치해 테넌트 생성, 쓰기, 검색, 업그레이드까지 실행하고, 매니페스트를 Kubernetes 1.28 스키마로 검증합니다. 차트는 실제 클러스터에서도 검증되었습니다 |

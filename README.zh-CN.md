@@ -230,7 +230,7 @@ docker compose -f compose.quickstart.yml up -d --wait
 > [!IMPORTANT]
 > **不接入语言模型，可以使用哪些功能？** 入门环境（由 Agent 配置或由安装脚本安装）支持文件存储、版本管理、本地语义检索（自带小型嵌入模型）和上下文包。导出模型服务商的密钥或启动 Ollama，再运行 `./scripts/setup-models.sh`，即可启用记忆提取和带引用的回答（见下方的**配置模型（提取记忆和回答需要）**）。
 >
-> **从本地验证到生产部署。** 快速入门栈为本地验证而设计：绑定 `127.0.0.1`，使用预设的数据库密码。存放真实数据和用于生产环境时，执行 `./scripts/self-host.sh up`，它会自动生成机密配置，并启动带自动 TLS、向量索引与对象存储的完整生产服务栈（见[部署](#部署)）。`env` 命令给出的 `MIRABASE_API_KEY` 是根密钥：切勿交给任何 Agent，也不要在这个 shell 里启动编码 Agent。
+> **从本地验证到生产部署。** 快速入门栈为本地验证而设计：绑定 `127.0.0.1`，使用预设的数据库密码。存放真实数据和用于生产环境时，执行 `./scripts/self-host.sh up`，它会自动生成机密配置，并启动带向量索引、对象存储和域名自动 TLS 的完整生产服务栈（见[部署](#部署)）。`env` 命令给出的 `MIRABASE_API_KEY` 是根密钥：切勿交给任何 Agent，也不要在这个 shell 里启动编码 Agent。
 
 ### 在单个容器中运行
 
@@ -242,7 +242,7 @@ docker logs -f mirabase                                               # 等待�
 docker exec mirabase node /app/dist/starter/main.js demo
 ```
 
-一体化镜像发布在 Docker Hub；这条命令运行 `0.11.6`，引擎的全部版本见[发布页](https://github.com/mirabase/mirabase/releases/latest)。
+一体化镜像发布在 Docker Hub；这条命令运行 `0.11.6`，引擎的全部版本见[发布页](https://github.com/mirabase/mirabase/releases)。
 
 首次启动会把嵌入模型（610 MiB）下载到数据卷。演示会写入并修改 `/demo/launch.md`，第 4 步显示新版本和 “We ship the Quokka release on Monday.”。接入语言模型后，还可以继续运行记忆提取和回答两步。
 
@@ -652,7 +652,7 @@ Mirabase 以源文件为准，版本、检索段落和记忆都由它派生，�
 - **所有客户端访问同一份数据。** Claude Code、Codex、Cursor 和其他 MCP 客户端通过 `/mcp` 连接同一个 Space；SDK 和 REST API 访问的也是同一份数据。
 - **覆盖前先校验。** 读取文件以获得它的 `etag`（MCP 中为 `mira.files.read`），写入时将其作为 `If-Match` 发送（MCP 中为 `if_match`）。如果在此期间已写入其他版本，写入会以 `412 precondition_failed` 失败，不覆盖任何内容。
   Space 所有者可以开启 `require_if_match_for_agents`：开启后，Agent 不带 `If-Match` 覆盖已有文件时会收到 `428 precondition_required`，并被提示重新读取后重试。
-- **查看谁改了什么。** 新版本会记录写入者：它经由的连接（MCP 连接、委托或密钥），以及该连接的密钥在写入时的名称，例如“Claude”或“Cursor”。名称始终是密钥的名称，从不采用客户端对自己的声称；人在会话或委托中的写入按该连接记录。被批准的提案保留提出它的连接的名称。能读取该 Space 的人都能在版本列表和文件写入回执（`written_by`）中看到名称，也能在 `/mcp/lean` 的 `mira_history` 和 `mira_save` 中看到；密钥和客户端的详细信息只向租户管理员显示。
+- **查看谁改了什么。** 新版本会记录写入者：它经由的连接（MCP 连接、委托或密钥），以及该连接的密钥在写入时的名称，例如“Claude”或“Cursor”。名称始终是密钥的名称，从不采用客户端对自己的声称；人在会话或委托中的写入会在变更流和活动中显示其主体的显示名称。被批准的提案保留提出它的连接的名称。能读取该 Space 的人都能在版本列表和文件写入回执（`written_by`）中看到名称，也能在 `/mcp/lean` 的 `mira_history` 和 `mira_save` 中看到；密钥和客户端的详细信息只向租户管理员显示。
   文件写入（`PUT` 或 `PATCH files`，或 `mira_save`）可以附带一行 `message` 和它所基于的版本（`If-Match` 强制校验，`base_version_id` 负责记录）；所基于的版本与当前版本不一致的写入会标记为 `stale_base`。这些写入还会为不超过 1 MiB 的文本文件记录新增和删除的行数（[详情](docs/api.md#several-agents-in-one-space)）。
   变更流列出各项变更，活动（MCP 中为 `mira.activity`）按主体而不是按连接汇总近期变更：以同一个人身份连接的 Agent 显示为这个人。两者都支持 `actor_id`、`exclude_actor` 和 `session_id` 筛选，并显示主体的显示名称（变更流中为 `actor_display_name`）。未按 `session_id` 筛选时，活动还会统计因 412 或 428 被拒绝的写入。
 - **将上下文带入会话。** 使用 Claude Code 插件时，会话开始时会载入 Mirabase 记住的内容和过去 3 天的变更，会话内容会保存到 Space。
@@ -684,14 +684,14 @@ Mirabase 以源文件为准，版本、检索段落和记忆都由它派生，�
 </tr>
 </table>
 
-**为什么用 Mirabase 管理 Agent 记忆和 RAG？** Mirabase 用一套 Apache-2.0 开源引擎取代拼接在一起的记忆服务、文件存储和 RAG 流水线：管理源文件版本、索引文件内容、把每条记忆溯源到原句，并在 token 预算内编译带引用的上下文（[与同类产品对比](https://mirabase.io/zh/compare)）。
+**为什么用 Mirabase 管理 Agent 记忆和 RAG？** Mirabase 用一套 Apache-2.0 开源引擎取代拼接在一起的记忆服务、文件存储和 RAG 流水线：管理源文件版本、索引文件内容、把每条提取的记忆溯源到原句，并在 token 预算内编译带引用的上下文（[与同类产品对比](https://mirabase.io/zh/compare)）。
 
 <details><summary>选择 Mirabase 的五个理由</summary>
 
 - **文件支持版本对比、分支和回退。** 每次变更都会生成一个不可变版本，可以列出、对比差异和回退，还支持分支、快照和回收站。Mirabase 能解析文本、Markdown、PDF、Office 文档和网页，配置 OCR 和转录后，还能解析图片和音频。
 - **记忆可溯源、可审核、可修正、可恢复。** 从文件和对话中提取的记忆都会记录来源的版本和对应的原句，并随文件更新；你直接写入的记忆可以附带来源。Agent 通过 MCP 工具写入的文件、文本或网页，从中提炼出的记忆先作为候选，不参与检索；拥有 `memory:confirm` 权限的人可以确认它们进入检索，也可以拒绝。当事实发生变化时（先是“住在柏林”，后来“搬到了里斯本”），旧记忆会保留在历史记录中并附带 `replaced_by`，读取时优先返回当前值。你可以修正一条记忆，可以遗忘它（默认 30 天内可以恢复），也可以将其彻底清除。
 - **在控制台查看 Agent 实际收到的上下文。** 在控制台（Mirabase Cloud，或本机运行的 `mirabase web`）中，人可以浏览文件和版本、带出处的记忆，以及 Agent 针对某个问题会收到的内容。Agent 在 token 预算内获得一份上下文包，其中每一项都引用文件版本，并按调用方的权限重新校验。File Card 让 Agent 在读取文件之前了解文件的内容。`POST /v2/retrieval/answer` 的回答会引用文件版本；如果已存储的内容不足以支撑回答，会返回 `status: "abstained"`。
-- **支持自托管、完整数据卷备份和文件导出。** 引擎采用 Apache-2.0 许可，不发送使用遥测数据。同一个镜像既可以在单机上运行，也可以在自己的集群上运行。在入门环境与单机部署中，`./scripts/self-host.sh backup` 和 `restore` 会复制所有数据卷（入门环境需加 `--starter`），记忆和版本历史也包含在内。迁移到其他部署时，Space 导出会将每个文件的当前版本打包为 tar（文件数量上限为 10,000），目标部署用自己的模型从这些文件重建记忆（[迁移范围](docs/editions.md#moving-data-between-deployments)）。
+- **支持自托管、完整数据卷备份和文件导出。** 引擎采用 Apache-2.0 许可，不发送使用遥测数据。同一个镜像既可以在单机上运行，也可以在自己的集群上运行。在入门环境与单机部署中，`./scripts/self-host.sh backup` 和 `restore` 会复制所有数据卷（入门环境需加 `--starter`），记忆和版本历史也包含在内。迁移到其他部署时，Space 导出会将每个文件的当前版本打包为 tar，目标部署用自己的模型从这些文件重建记忆（[迁移范围](docs/editions.md#moving-data-between-deployments)）。
 - **开源扩展接口覆盖模型、检索与文件处理。** 模型、嵌入、重排、OCR 和转录都通过类型化接口接入：可以使用任何 OpenAI 兼容端点或 Ollama，也可以自己写插件。稠密检索在向量索引中运行，小规模部署也可以直接在主数据库内完成。文件可以存放在对象存储或本地磁盘上。SDK、CLI 和框架集成都在本仓库中，见[扩展 Mirabase](docs/architecture.md#extending-mirabase)。
 
 </details>
@@ -831,7 +831,7 @@ mirabase web --open
 
 | 平台 | 入门环境与 Compose | 说明 |
 |---|---|---|
-| macOS（Apple Silicon 与 Intel） | 支持 | Docker Desktop、OrbStack 或 Colima。CLI 可通过 Homebrew 或 npm 安装，两种架构均有构建。维护者在 Apple Silicon 上运行入门环境与 Compose |
+| macOS（Apple Silicon 与 Intel） | 支持 | Docker Desktop、OrbStack 或 Colima。CLI 可通过 Homebrew 或 npm 安装，两种架构均有构建。入门环境与 Compose 已在 Apple Silicon 上测试 |
 | Linux x86-64 与 arm64 | 支持 | 带签名的多架构引擎镜像（amd64 与 arm64），附 SBOM。CI 在每次变更时于 x86-64 上运行快速开始，每次发布时在 x86-64 与 arm64 上都运行 |
 | Windows 11 | 通过 WSL 2 | 通过 WSL 2 配合 Docker Desktop 集成提供支持（入门环境也可在 PowerShell 中运行：[docs/configuration.md](docs/configuration.md#windows-without-wsl)） |
 | Kubernetes 1.28 及以上 | Helm chart | 官方 Helm chart，随每个版本以 OCI 制品发布。chart 每次改动，CI 都会把它安装到 Kubernetes 集群上，开通租户、写入、检索并升级，同时按 Kubernetes 1.28 的结构定义校验清单。该 chart 也已在真实的 Kubernetes 集群上通过验证 |
