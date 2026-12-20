@@ -2,6 +2,10 @@
 
 All notable changes to the Mirabase Go SDK. The version follows the TypeScript and Python SDKs of the same release.
 
+## Unreleased
+
+- `Jobs.Cancel` stops a running job. It sends no `Idempotency-Key` (cancelling a finished job returns it unchanged) and is retried like a read.
+
 ## 0.11.8
 
 - No changes in the Go SDK; released with Mirabase 0.11.8.

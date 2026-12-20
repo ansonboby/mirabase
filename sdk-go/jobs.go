@@ -48,6 +48,18 @@ func (s *JobsService) Get(ctx context.Context, jobID string, opts ...RequestOpti
 	return out, nil
 }
 
+// Cancel stops a job. Cancelling a finished job, or calling it twice, returns the job unchanged,
+// so the request carries no Idempotency-Key and is retried like a read.
+func (s *JobsService) Cancel(ctx context.Context, jobID string, opts ...RequestOption) (*Job, error) {
+	out := &Job{}
+	meta, err := s.c.t.call(ctx, &request{op: opJobsCancel, pathParams: map[string]string{"job_id": jobID}, repeatable: true}, nil, out, opts)
+	if err != nil {
+		return nil, err
+	}
+	out.Meta = meta
+	return out, nil
+}
+
 // JobWaitParams adjust Wait. The zero value waits up to 5 minutes, polling every second and backing off to 5 s.
 type JobWaitParams struct {
 	Timeout      time.Duration

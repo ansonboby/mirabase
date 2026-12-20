@@ -42,7 +42,8 @@ var (
 	opMemoriesForget  = &operation{id: "Memories_forget", method: "DELETE", path: "/v2/memories/{memory_id}"}
 	opMemoriesRestore = &operation{id: "Memories_restore", method: "POST", path: "/v2/memories/{memory_id}/restore"}
 
-	opJobsRead = &operation{id: "Jobs_read", method: "GET", path: "/v2/jobs/{job_id}"}
+	opJobsRead   = &operation{id: "Jobs_read", method: "GET", path: "/v2/jobs/{job_id}"}
+	opJobsCancel = &operation{id: "Jobs_cancel", method: "POST", path: "/v2/jobs/{job_id}/cancel"}
 
 	opKeysList = &operation{id: "ApiKeys_list", method: "GET", path: "/v2/api-keys"}
 	opKeysRead = &operation{id: "ApiKeys_read", method: "GET", path: "/v2/api-keys/{key_id}"}
@@ -63,5 +64,5 @@ var allOperations = []*operation{
 	opSearch, opContext, opContextFeedback, opAnswer,
 	opMemoriesList, opMemoriesCreate, opMemoriesRead, opMemoriesForget, opMemoriesRestore,
 	opKeysList, opKeysRead, opBillingBalance, opBillingLedger, opUsage, opLimits,
-	opJobsRead,
+	opJobsRead, opJobsCancel,
 }
