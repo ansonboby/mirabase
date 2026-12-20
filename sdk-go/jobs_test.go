@@ -45,10 +45,10 @@ const cancelledJobJSON = `{"id":"job_1","kind":"processing","status":"cancelled"
 
 func TestJobsCancel(t *testing.T) {
 	f := newFakeServer(t)
-	f.route("POST", "/v2/jobs/job_1/cancel", jsonReply(200, cancelledJobJSON))
+	f.route("POST", "/v2/jobs/job_1/cancel", jsonReply(200, cancelledJobJSON, "X-Request-Id", "req_cancel"))
 	c, _ := newTestClient(t, f)
 	job, err := c.Jobs.Cancel(context.Background(), "job_1")
-	if err != nil || job.ID != "job_1" || job.Status != "cancelled" || !job.Settled() {
+	if err != nil || job.ID != "job_1" || job.Status != "cancelled" || !job.Settled() || job.Meta.RequestID != "req_cancel" {
 		t.Fatalf("job %+v err %v", job, err)
 	}
 	requests := f.to("POST", "/v2/jobs/job_1/cancel")
